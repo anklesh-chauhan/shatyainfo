@@ -51,14 +51,14 @@ class FieldVisitPlanningPolicy
         }
         $hasPlan = $visit->sales_tour_plan_id || $visit->sales_tour_plan_detail_id;
         if ($hasPlan) {
-            $detail = SalesTourPlanDetail::query()->with('tourPlan')->find($visit->sales_tour_plan_detail_id);
+            $detail = SalesTourPlanDetail::query()->with('tourPlan.approval')->find($visit->sales_tour_plan_detail_id);
             if (! $detail || ! $detail->tourPlan
                 || (int) $detail->sales_tour_plan_id !== (int) $visit->sales_tour_plan_id
                 || (int) $detail->tourPlan->user_id !== (int) $visit->employee_id
                 || $detail->date?->toDateString() !== $visit->visit_date?->toDateString()) {
                 $errors['sales_tour_plan_detail_id'] = 'Select your own tour day matching the visit date and plan.';
             } else {
-                if (($rules['require_approved_plan'] ?? false) && $detail->tourPlan->approval_status !== 'approved') {
+                if (($rules['require_approved_plan'] ?? false) && app(FieldMtpService::class)->status($detail->tourPlan) !== 'approved') {
                     $errors['sales_tour_plan_id'] = 'The monthly tour plan must be approved before execution.';
                 }
                 if ($visit->patch_id && ! $detail->patches()->whereKey($visit->patch_id)->exists()) {

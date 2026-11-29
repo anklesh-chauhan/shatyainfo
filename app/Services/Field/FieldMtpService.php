@@ -413,9 +413,6 @@ class FieldMtpService
             $service = app(ApprovalService::class);
             $accepted = $approve ? $service->approve($plan->approval, $user->id, $data['comments'] ?? null) : $service->reject($plan->approval, $user->id, $data['comments']);
             abort_unless($accepted, 409, 'This approval has changed. Refresh the plan.');
-            $status = $plan->approval->fresh()->approval_status;
-            $plan->update(['approval_status' => $status, 'manager_remarks' => $data['comments'] ?? null,
-                'approved_by' => $status === 'approved' ? $user->id : null, 'approved_at' => $status === 'approved' ? now() : null]);
 
             return $plan->fresh($this->relations());
         });

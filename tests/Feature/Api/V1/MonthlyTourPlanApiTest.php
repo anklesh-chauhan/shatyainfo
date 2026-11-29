@@ -21,6 +21,7 @@ use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
@@ -294,6 +295,52 @@ it('submits locks edits and requires sequential assigned approvals', function ()
     $this->postJson($path.'/approve', ['revision' => $next['revision']])->assertSuccessful()->assertJsonPath('data.approval_status', 'approved');
     expect(SalesTourPlan::find($plan['id'])->approved_by)->toBe($f['director']->id);
     Event::assertDispatched(ApprovalStatusChanged::class);
+});
+
+it('allows the plan owner to execute a tour day after the final bulk approval, including previously approved plans', function () {
+    $fixture = fieldMtpFixture();
+    $rep = $fixture['rep'];
+    $rep->givePermissionTo(Permission::findOrCreate('Manage:FieldPlanningPreference', 'web'));
+    $settings = app(FieldPlanningSettingsService::class);
+    $revision = $settings->saveProposal($rep, [
+        'mode' => FieldPlanningMode::FormalMtp->value,
+        'rules' => app(FieldPlanningService::class)->preset(FieldPlanningMode::FormalMtp),
+        'reason' => 'Require approved monthly plans', 'proposed_effective_on' => null,
+    ], 0);
+    $settings->activate($rep, $revision->id, 1);
+
+    $draft = $this->postJson('/api/v1/monthly-tour-plans', $fixture['body'])->assertSuccessful()->json('data');
+    $this->postJson('/api/v1/monthly-tour-plans/'.$draft['id'].'/submit', ['revision' => $draft['revision']])->assertSuccessful();
+    $plan = SalesTourPlan::findOrFail($draft['id']);
+    $detail = $plan->details()->sole();
+    $visit = new Visit([
+        'document_number' => 'BULK-MTP-VISIT', 'employee_id' => $rep->id, 'visit_date' => $detail->date,
+        'visit_type' => 'planned', 'territory_id' => $detail->territory_id, 'patch_id' => $detail->patches()->sole()->id,
+        'sales_tour_plan_id' => $plan->id, 'sales_tour_plan_detail_id' => $detail->id, 'visit_status' => 'draft',
+    ]);
+
+    Sanctum::actingAs($fixture['manager']);
+    $this->postJson('/api/v1/my-approvals/bulk-decision', [
+        'steps' => [$plan->approval->currentStep()->id], 'decision' => 'approve',
+    ])->assertOk();
+    Sanctum::actingAs($rep);
+    expect(fn () => $visit->save())->toThrow(ValidationException::class, 'The monthly tour plan must be approved before execution.');
+
+    Sanctum::actingAs($fixture['director']);
+    $this->postJson('/api/v1/my-approvals/bulk-decision', [
+        'steps' => [$plan->approval->currentStep()->id], 'decision' => 'approve', 'comments' => 'Route checked',
+    ])->assertOk();
+    $plan->refresh();
+    expect($plan->approval_status)->toBe('approved')
+        ->and($plan->approved_by)->toBe($fixture['director']->id)
+        ->and($plan->approved_at)->not->toBeNull()
+        ->and($plan->manager_remarks)->toBe('Route checked');
+
+    // Reproduce the stale plan status left by an earlier bulk approval.
+    SalesTourPlan::query()->whereKey($plan->id)->update(['approval_status' => 'pending']);
+    Sanctum::actingAs($rep);
+    expect($visit->save())->toBeTrue()
+        ->and($visit->fresh()->sales_tour_plan_detail_id)->toBe($detail->id);
 });
 
 it('requires rejection remarks and allows corrected resubmission', function () {

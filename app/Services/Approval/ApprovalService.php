@@ -15,6 +15,7 @@ use App\Models\ApprovalSetting;
 use App\Models\ApprovalStep;
 use App\Models\Employee;
 use App\Models\LeaveApplication;
+use App\Models\SalesTourPlan;
 use App\Models\Territory;
 use App\Models\User;
 use App\Services\EmployeeReportingService;
@@ -215,6 +216,8 @@ class ApprovalService
                 app(ApprovalNotificationService::class)->pending($approval);
             }
 
+            $this->syncTourPlanDecision($approval, $step);
+
             return true;
         });
     }
@@ -242,9 +245,25 @@ class ApprovalService
 
             $this->logActivity($approval, ApprovalActivityAction::Rejected, $step, $userId, $fromStatus, ApprovalStepStatus::Rejected->value, $comments);
             $this->finalizeApproval($approval, ApprovalStatus::Rejected);
+            $this->syncTourPlanDecision($approval, $step);
 
             return true;
         });
+    }
+
+    private function syncTourPlanDecision(Approval $approval, ApprovalStep $step): void
+    {
+        if ($approval->approvable_type !== (new SalesTourPlan)->getMorphClass()) {
+            return;
+        }
+
+        $approved = $approval->approval_status === ApprovalStatus::Approved->value;
+        $approval->approvable->update([
+            'approval_status' => $approval->approval_status,
+            'manager_remarks' => $step->comments,
+            'approved_by' => $approved ? $step->assigned_user_id : null,
+            'approved_at' => $approved ? $step->approved_at : null,
+        ]);
     }
 
     public function cancel(Approval $approval): void
