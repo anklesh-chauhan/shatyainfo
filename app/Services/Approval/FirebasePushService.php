@@ -33,6 +33,18 @@ class FirebasePushService
             'apns' => ['payload' => ['aps' => ['sound' => 'default']]],
             'webpush' => ['fcm_options' => ['link' => $payload['url']]],
         ];
+        if (isset($payload['reminder_id'], $payload['expires_at'])) {
+            $remaining = (int) $payload['expires_at'] - now()->timestamp;
+            if ($remaining <= 0) {
+                return;
+            }
+            $message['android']['ttl'] = $remaining.'s';
+            $message['apns']['headers']['apns-expiration'] = $payload['expires_at'];
+            $message['webpush']['headers']['TTL'] = (string) $remaining;
+            if ($subscription->platform === 'web' && $subscription->target_type === 'fid') {
+                $message['webpush']['fcm_options']['link'] = $payload['field_url'];
+            }
+        }
         $response = Http::withToken($accessToken)->timeout(15)
             ->post('https://fcm.googleapis.com/v1/projects/'.rawurlencode($project).'/messages:send', ['message' => $message]);
 

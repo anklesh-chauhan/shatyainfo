@@ -1,4 +1,61 @@
 <x-filament-panels::page>
+    <div x-data x-on:back-by-selected.window="$nextTick(() => $el.scrollIntoView({block: 'center'}))">
+        @if ($reminder = $this->returnReminder)
+            <x-filament::section>
+                <x-slot name="heading">Back by {{ \Illuminate\Support\Carbon::parse($reminder['return_at'])->format('H:i') }} · {{ $reminder['doctor'] }}</x-slot>
+                <div class="space-y-2" wire:key="return-{{ $reminder['id'] }}"
+                     x-data="{ due: false, timer: null, init() { const check = () => this.due = Date.now() >= Date.parse(@js($reminder['remind_at'])); check(); this.timer = setInterval(check, 1000) }, destroy() { clearInterval(this.timer) } }">
+                    <p role="alert" x-show="due" x-cloak class="font-semibold">Time to return to the clinic.</p>
+                    <p>Return reminder at {{ \Illuminate\Support\Carbon::parse($reminder['remind_at'])->format('H:i') }}.</p>
+                    @if ($reminder['follow_up_id'] && auth()->user()->can(['ViewAny:FollowUp', 'View:FollowUp', 'Update:FollowUp']))
+                        <p>{{ implode(' · ', array_filter([$reminder['destination'], $reminder['follow_up']])) }}</p>
+                        <x-filament::button wire:click="finishReturnFollowUp({{ $reminder['id'] }})">Mark follow-up done</x-filament::button>
+                        @error('follow_up_id') <p role="alert">{{ $message }}</p> @enderror
+                        @error('approval_status') <p role="alert">{{ $message }}</p> @enderror
+                    @endif
+                    <x-filament::button color="gray" wire:click="clearReturnReminder({{ $reminder['id'] }})">Clear reminder</x-filament::button>
+                    @if (config('services.firebase.enabled'))
+                        <x-filament::button color="gray" x-on:click="$dispatch('enable-return-alerts')">Enable device alerts</x-filament::button>
+                    @else
+                        <p class="text-sm">Keep Today’s Tour open for the on-screen reminder.</p>
+                    @endif
+                </div>
+            </x-filament::section>
+        @elseif ($backByStop)
+            <x-filament::section>
+                <x-slot name="heading">Back by</x-slot>
+                <div class="space-y-2">
+                    <label for="return-time">When did the clinic ask you to return? ({{ config('app.timezone') }})</label>
+                    <x-filament::input.wrapper>
+                        <x-filament::input id="return-time" type="time" wire:model="returnTime" />
+                    </x-filament::input.wrapper>
+                    <x-filament::button wire:click="checkReturnTime">Check available time</x-filament::button>
+                    <x-filament::button color="gray" wire:click="closeBackBy">Cancel</x-filament::button>
+                    @foreach (['returnTime', 'return_at', 'doctor_id', 'follow_up_id'] as $field)
+                        @error($field) <p role="alert">{{ $message }}</p> @enderror
+                    @endforeach
+                    @if ($backByPreview)
+                        @php
+                            $option = $backByPreview['suggestion'];
+                        @endphp
+                        @if ($option)
+                            <p class="font-semibold">{{ $option['account'] ?? $option['medium'] }} · {{ $option['label'] }}</p>
+                            @if ($option['mode'] === 'walk')
+                                <p>Estimated {{ $option['walk_minutes'] }} min walk each way, {{ $backByPreview['task_minutes'] }} min for the follow-up, and a {{ $backByPreview['buffer_minutes'] }} min return buffer.</p>
+                                <p>Estimated return {{ \Illuminate\Support\Carbon::parse($option['estimated_return_at'])->format('H:i') }} · {{ $option['spare_minutes'] }} min to spare.</p>
+                            @else
+                                <p>{{ $option['medium'] }} from the clinic · allow {{ $backByPreview['task_minutes'] }} min.</p>
+                            @endif
+                            <x-filament::button wire:click="setReturnReminder(true)">Take follow-up</x-filament::button>
+                        @else
+                            <p>No due follow-up fits this window.</p>
+                        @endif
+                        <x-filament::button color="gray" wire:click="setReturnReminder(false)">Stay here and remind me</x-filament::button>
+                    @endif
+                </div>
+            </x-filament::section>
+        @endif
+    </div>
     <div class="mb-6 flex items-center justify-between gap-4 w-full relative overflow-hidden h-11 md:h-auto">
 
         <div class="w-full pr-36 transition-all duration-300 focus-within:pr-0 md:pr-0 md:flex-[3]">
@@ -193,6 +250,9 @@
                                                 {{-- 2. Secondary Row (Cancel / Reschedule) --}}
                                                 {{-- Only show if the visit is not already finalized --}}
                                                 @if(!in_array($status, ['completed', 'cancelled', 'rescheduled']))
+                                                    @if (!$this->returnReminder && $selectedDate === today()->toDateString() && strtolower($company->typeMaster?->name ?? '') === 'doctor' && $status !== 'checked_out_pending')
+                                                        <x-filament::button outlined size="sm" icon="heroicon-o-clock" wire:click="chooseReturnStop({{ $detail->id }}, {{ $patch->id }}, {{ $company->id }})">Back by</x-filament::button>
+                                                    @endif
                                                     <div class="flex gap-2 w-full">
                                                         <div class="flex-1">
                                                             {{ ($this->cancelAction)([

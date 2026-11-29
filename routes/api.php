@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\ApprovalNotificationController;
 use App\Http\Controllers\Api\V1\ApprovalRegisterController;
 use App\Http\Controllers\Api\V1\AttendanceController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BackByController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\ContactController;
 use App\Http\Controllers\Api\V1\CustomerPriceController;
@@ -300,6 +301,11 @@ Route::prefix('v1')->group(function (): void {
         Route::post('leave-applications/{application}/cancel', [LeaveController::class, 'cancel'])->whereNumber('application');
 
         Route::get('todays-tour', TodaysTourController::class);
+        Route::get('todays-tour/back-by', [BackByController::class, 'show']);
+        Route::post('todays-tour/back-by/preview', [BackByController::class, 'preview']);
+        Route::post('todays-tour/back-by', [BackByController::class, 'store']);
+        Route::post('todays-tour/back-by/{id}/finish', [BackByController::class, 'finish'])->whereNumber('id');
+        Route::delete('todays-tour/back-by/{id}', [BackByController::class, 'destroy'])->whereNumber('id');
         Route::post('tour-plan-details/{detail}/visits', [VisitController::class, 'openPlanned'])->whereNumber('detail');
         Route::post('tour-plan-details/{detail}/visits/action', [VisitController::class, 'actPlanned'])->whereNumber('detail');
         Route::get('monthly-tour-plans/options', [MonthlyTourPlanController::class, 'options']);

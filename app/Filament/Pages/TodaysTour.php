@@ -11,6 +11,7 @@ use App\Models\SalesOrder;
 use App\Models\SalesTourPlanDetail;
 use App\Models\Visit;
 use App\Services\DateFormatService;
+use App\Services\Field\BackByService;
 use App\Traits\HasVisitManagement;
 use Carbon\Carbon;
 use Filament\Actions\Action;
@@ -25,6 +26,8 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 
 class TodaysTour extends Page implements HasActions, HasForms
 {
@@ -51,6 +54,76 @@ class TodaysTour extends Page implements HasActions, HasForms
     // Search property
     public ?string $search = '';
 
+    #[Locked]
+    public ?array $backByStop = null;
+
+    #[Locked]
+    public ?array $backByPreview = null;
+
+    public string $returnTime = '';
+
+    #[Computed]
+    public function returnReminder(): ?array
+    {
+        return app(BackByService::class)->active(Auth::user());
+    }
+
+    public function chooseReturnStop(int $detailId, int $patchId, int $doctorId): void
+    {
+        $this->resetValidation();
+        $this->backByStop = ['detail_id' => $detailId, 'patch_id' => $patchId, 'doctor_id' => $doctorId];
+        $this->returnTime = now()->addMinutes(40)->format('H:i');
+        $this->backByPreview = null;
+        $this->dispatch('back-by-selected');
+    }
+
+    private function returnInput(): array
+    {
+        abort_unless($this->backByStop, 422);
+        $this->validate(['returnTime' => ['required', 'date_format:H:i']]);
+
+        return $this->backByStop + ['return_at' => today()->setTimeFromTimeString($this->returnTime)->toIso8601String()];
+    }
+
+    public function checkReturnTime(): void
+    {
+        $this->backByPreview = null;
+        $this->resetValidation();
+        $this->backByPreview = app(BackByService::class)->preview(Auth::user(), $this->returnInput());
+    }
+
+    public function setReturnReminder(bool $takeFollowUp): void
+    {
+        $input = $this->returnInput();
+        if (($this->backByPreview['return_at'] ?? null) !== $input['return_at']) {
+            $this->checkReturnTime();
+
+            return;
+        }
+        $input['follow_up_id'] = $takeFollowUp ? ($this->backByPreview['suggestion']['id'] ?? null) : null;
+        app(BackByService::class)->save(Auth::user(), $input);
+        $this->reset('backByStop', 'backByPreview');
+        unset($this->returnReminder);
+    }
+
+    public function clearReturnReminder(int $id): void
+    {
+        app(BackByService::class)->dismiss(Auth::user(), $id);
+        unset($this->returnReminder);
+    }
+
+    public function closeBackBy(): void
+    {
+        $this->reset('backByStop', 'backByPreview');
+    }
+
+    public function finishReturnFollowUp(int $id): void
+    {
+        app(BackByService::class)->finish(Auth::user(), $id);
+        unset($this->returnReminder);
+        Notification::make()->success()->title('Follow-up completed')->send();
+    }
+
     public static function canAccess(): bool
     {
         return Auth::user()?->canAccessBusinessPage('View:TodaysTour') ?? false;
@@ -65,6 +138,7 @@ class TodaysTour extends Page implements HasActions, HasForms
 
     public function loadPlans(): void
     {
+        $this->reset('backByStop', 'backByPreview');
         $this->todayPlans = SalesTourPlanDetail::query()
             ->whereDate('date', $this->selectedDate)
             ->whereHas('tourPlan', fn ($q) => $q->where('user_id', Auth::id()))

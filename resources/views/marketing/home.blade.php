@@ -125,7 +125,7 @@
     </section>
 
     <section class="home-section field-story" id="field-work" aria-labelledby="field-work-title">
-        <div class="section-intro"><p class="eyebrow">01 / FIELD WORK</p><h2 id="field-work-title">Plan. Visit. Report.</h2><p>Keep tour plans, visit notes, samples, travel, and expenses together.</p></div>
+        <div class="section-intro"><p class="eyebrow">01 / FIELD WORK</p><h2 id="field-work-title">Plan. Visit. Report.</h2><p>Doctor running late? Use Back by in Today’s Tour to find a follow-up that fits and get a reminder to return.</p><a href="{{ route('field') }}">Open the field app</a></div>
         <div class="story-list"><article><span>01</span><div><h3>Plan routes</h3><p>Tour plans, priorities, territories, and pre-call briefings.</p></div></article><article><span>02</span><div><h3>Record visits</h3><p>Account records, check-ins, notes, photos, and samples.</p></div></article><article><span>03</span><div><h3>Close the day</h3><p>Daily reports, travel, expenses, and follow-ups.</p></div></article></div>
     </section>
 

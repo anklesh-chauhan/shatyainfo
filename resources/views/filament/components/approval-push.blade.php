@@ -59,8 +59,8 @@
                             onMessage(messaging, payload => {
                                 worker.showNotification(payload.notification.title, {
                                     body: payload.notification.body,
-                                    tag: `approval-${payload.data?.approval_id || ''}`,
-                                    data: { url: @js(route('filament.admin.pages.my-approvals')) },
+                                    tag: payload.data?.reminder_id ? 'return-' + payload.data.reminder_id : 'approval-' + (payload.data?.approval_id || ''),
+                                    data: { url: payload.data?.screen === 'todays-tour' ? @js(route('filament.admin.pages.todays-tour')) : @js(route('filament.admin.pages.my-approvals')) },
                                 });
                                 window.dispatchEvent(new CustomEvent('database-notifications-sent'));
                             });
@@ -75,5 +75,5 @@
             });
         </script>
     @endonce
-    <span x-data="approvalPush" x-on:click.window="requestFromBell($event)" hidden aria-hidden="true"></span>
+    <span x-data="approvalPush" x-on:click.window="requestFromBell($event)" x-on:enable-return-alerts.window="enable(true)" hidden aria-hidden="true"></span>
 @endif
