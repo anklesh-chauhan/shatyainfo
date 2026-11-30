@@ -23,6 +23,13 @@ class BackByService
 
     public const BUFFER_MINUTES = 5;
 
+    public static function supportsAccount(AccountMaster $account): bool
+    {
+        return in_array(strtolower(trim($account->typeMaster?->name ?? '')), [
+            'doctor', 'hospital', 'clinic', 'nursing home', 'institution / government hospital',
+        ], true);
+    }
+
     public function preview(User $user, array $input): array
     {
         abort_unless($user->canAccessBusinessPage('View:TodaysTour'), 403);
@@ -36,8 +43,8 @@ class BackByService
             ->whereHas('tourPlan', fn (Builder $q) => $q->where('user_id', $user->id))
             ->findOrFail($input['detail_id']);
         $patch = $detail->patches()->whereKey($input['patch_id'])->firstOrFail();
-        $doctor = $patch->companies()->whereHas('typeMaster', fn (Builder $q) => $q->whereLike('name', 'Doctor'))
-            ->whereKey($input['doctor_id'])->firstOrFail();
+        $doctor = $patch->companies()->with('typeMaster')->whereKey($input['doctor_id'])->firstOrFail();
+        abort_unless(self::supportsAccount($doctor), 404);
         $closed = Visit::query()->where('employee_id', $user->id)
             ->where('sales_tour_plan_detail_id', $detail->id)->where('patch_id', $patch->id)
             ->whereIn('visit_status', ['completed', 'cancelled', 'checked_out_pending'])

@@ -250,7 +250,7 @@
                                                 {{-- 2. Secondary Row (Cancel / Reschedule) --}}
                                                 {{-- Only show if the visit is not already finalized --}}
                                                 @if(!in_array($status, ['completed', 'cancelled', 'rescheduled']))
-                                                    @if (!$this->returnReminder && $selectedDate === today()->toDateString() && strtolower($company->typeMaster?->name ?? '') === 'doctor' && $status !== 'checked_out_pending')
+                                                    @if (!$this->returnReminder && $selectedDate === today()->toDateString() && \App\Services\Field\BackByService::supportsAccount($company) && $status !== 'checked_out_pending')
                                                         <x-filament::button outlined size="sm" icon="heroicon-o-clock" wire:click="chooseReturnStop({{ $detail->id }}, {{ $patch->id }}, {{ $company->id }})">Back by</x-filament::button>
                                                     @endif
                                                     <div class="flex gap-2 w-full">

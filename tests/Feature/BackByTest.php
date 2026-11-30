@@ -9,6 +9,7 @@ use App\Models\FollowUpStatus;
 use App\Models\SalesTourPlan;
 use App\Models\SalesTourPlanDetail;
 use App\Models\TourReturnReminder;
+use App\Models\TypeMaster;
 use App\Models\Visit;
 use App\Services\Field\TourReturnNotifications;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -63,6 +64,23 @@ it('accepts a nearby task across the web and mobile API and reminds once at depa
         ->and($this->rep->notifications()->first()->data['body'])->toContain('Dr Mehta', '11:00');
     $this->deleteJson($this->endpoint.'/'.$id)->assertOk();
     $this->getJson($this->endpoint)->assertJsonPath('data', null);
+});
+
+it('offers a return time for a hospital but excludes a stockist on the same tour', function (): void {
+    foreach ([[$this->clinic, 'Hospital'], [$this->chemist, 'Stockist']] as [$account, $name]) {
+        $type = TypeMaster::query()->firstOrCreate(['name' => $name, 'typeable_type' => AccountMaster::class]);
+        $account->update(['type_master_id' => $type->id]);
+    }
+
+    Livewire::test(TodaysTour::class)->assertSee('Back by')
+        ->call('chooseReturnStop', $this->input['detail_id'], $this->input['patch_id'], $this->clinic->id)
+        ->set('returnTime', '11:00')->call('checkReturnTime')->assertHasNoErrors();
+    Sanctum::actingAs($this->rep);
+    $accounts = collect($this->getJson('/api/v1/todays-tour')->assertOk()->json('data.0.patches.0.companies'))->keyBy('id');
+    expect($accounts[$this->clinic->id]['supports_back_by'])->toBeTrue()
+        ->and($accounts[$this->chemist->id]['supports_back_by'])->toBeFalse();
+    $this->postJson($this->endpoint.'/preview', [...$this->input, 'doctor_id' => $this->chemist->id])->assertNotFound();
+    $this->postJson($this->endpoint, $this->input)->assertOk()->assertJsonPath('data.doctor', $this->clinic->name);
 });
 
 it('falls back to a remote task when walking cannot fit or locations are missing', function (): void {

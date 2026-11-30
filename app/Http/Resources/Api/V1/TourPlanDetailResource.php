@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Models\SalesTourPlanDetail;
+use App\Services\Field\BackByService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -41,6 +42,7 @@ class TourPlanDetailResource extends JsonResource
                                 'phone_number' => $company->phone_number,
                                 'email' => $company->email,
                                 'type_name' => $company->typeMaster?->name,
+                                'supports_back_by' => BackByService::supportsAccount($company),
                                 'contact_name' => $company->contactDetails->first()?->full_name,
                                 'contact_mobile' => $company->contactDetails->first()?->mobile_number,
                             ])->values()
