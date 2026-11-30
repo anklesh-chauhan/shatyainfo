@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\EDetailingController;
+use App\Http\Controllers\Api\V1\FieldChatController;
+use App\Http\Controllers\Api\V1\FieldDcrEventController;
 use App\Http\Controllers\Api\V1\RcpaController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\LegalController;
@@ -9,6 +11,8 @@ use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\RegistrationAccessController;
 use App\Http\Controllers\SalesDocumentPdfController;
 use App\Http\Controllers\SupportController;
+use App\Http\Middleware\AuthorizeFieldReporting;
+use App\Http\Middleware\FieldIdempotency;
 use App\Services\Attendance\LeaveWorkflowService;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +23,9 @@ Route::get('/firebase-messaging-sw.js', fn () => response()->view('firebase-mess
     ->header('Content-Type', 'application/javascript')->header('Cache-Control', 'no-cache'))->name('push-worker');
 
 Route::middleware('auth')->group(function (): void {
+    Route::post('/field-chat/messages', FieldChatController::class)->name('field-chat.messages');
+    Route::post('/field-chat/reports', FieldDcrEventController::class)
+        ->middleware([AuthorizeFieldReporting::class, FieldIdempotency::class])->name('field-chat.reports');
     Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store'])->name('push-subscriptions.store');
     Route::delete('/push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('push-subscriptions.destroy');
 });

@@ -41,7 +41,7 @@ class AuthorizeFieldReporting
         $isRegister = $request->is('api/v1/dcr-expenses/*')
             || ($request->is('api/v1/dcr-expenses') && (! $request->isMethodSafe() || $request->boolean('register')));
         $isExpense = $isRegister || $request->is('api/v1/dcrs/*/expenses', 'api/v1/dcrs/*/expenses/*', 'api/v1/field-expense-events', 'api/v1/dcr-expenses', 'api/v1/expense-types');
-        $isReport = $request->is('api/v1/dcrs', 'api/v1/dcrs/*', 'api/v1/field-dcr-events');
+        $isReport = $request->routeIs('field-chat.reports') || $request->is('api/v1/dcrs', 'api/v1/dcrs/*', 'api/v1/field-dcr-events');
 
         if (! $isExpense && ! $isReport) {
             return $next($request);

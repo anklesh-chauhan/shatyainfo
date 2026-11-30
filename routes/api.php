@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\V1\DeliveryChallanController;
 use App\Http\Controllers\Api\V1\EDetailingController;
 use App\Http\Controllers\Api\V1\EmployeeRegisterController;
 use App\Http\Controllers\Api\V1\ExpenseTypeController;
+use App\Http\Controllers\Api\V1\FieldChatController;
 use App\Http\Controllers\Api\V1\FieldCoverageController;
 use App\Http\Controllers\Api\V1\FieldDcrEventController;
 use App\Http\Controllers\Api\V1\FieldDeviceController;
@@ -301,6 +302,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('leave-applications/{application}/cancel', [LeaveController::class, 'cancel'])->whereNumber('application');
 
         Route::get('todays-tour', TodaysTourController::class);
+        Route::post('todays-tour/chat', FieldChatController::class);
         Route::get('todays-tour/back-by', [BackByController::class, 'show']);
         Route::post('todays-tour/back-by/preview', [BackByController::class, 'preview']);
         Route::post('todays-tour/back-by', [BackByController::class, 'store']);

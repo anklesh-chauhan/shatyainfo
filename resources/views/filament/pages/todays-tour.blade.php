@@ -1,4 +1,5 @@
 <x-filament-panels::page>
+    @include('filament.components.field-chat')
     <div x-data x-on:back-by-selected.window="$nextTick(() => $el.scrollIntoView({block: 'center'}))">
         @if ($reminder = $this->returnReminder)
             <x-filament::section>

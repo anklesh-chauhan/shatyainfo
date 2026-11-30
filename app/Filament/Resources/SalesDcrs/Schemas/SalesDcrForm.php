@@ -2,12 +2,15 @@
 
 namespace App\Filament\Resources\SalesDcrs\Schemas;
 
+use App\Models\FieldDcrEntry;
+use App\Models\SalesDcr;
 use App\Models\User;
 use App\Models\VisitPreference;
 use App\Services\PositionService;
 use App\Services\Reports\ReportVisibility;
 use Closure;
 use Filament\Forms;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
@@ -92,6 +95,13 @@ class SalesDcrForm
                             ])->default('draft'), //
                     ])
                     ->columns(3),
+                TextEntry::make('work_notes')
+                    ->label('Reported work')
+                    ->visible(fn (?SalesDcr $record): bool => $record?->fieldEntries->isNotEmpty() ?? false)
+                    ->state(fn (SalesDcr $record): array => $record->fieldEntries->sortBy('captured_at')
+                        ->map(fn (FieldDcrEntry $entry): string => ucfirst($entry->category).' · '.$entry->remarks)->values()->all())
+                    ->listWithLineBreaks()
+                    ->columnSpanFull(),
             ]);
     }
 
