@@ -7,6 +7,7 @@ use App\Models\FlexiblePlanEntry;
 use App\Models\SalesDcr;
 use App\Models\Visit;
 use App\Models\VisitPreference;
+use App\Services\Field\FieldChatOutcomeSettings;
 use App\Services\Field\FieldPlanningService;
 use App\Services\Field\FieldPlanningSettingsService;
 use Filament\Facades\Filament;
@@ -58,6 +59,26 @@ it('versions edits and cancellation and rejects stale writes', function () {
     $this->postJson('/api/v1/flexible-plans', [...$this->proposal, 'expected_version' => 1, 'notes' => 'Stale'])->assertConflict();
     $this->postJson('/api/v1/flexible-plans', [...$this->proposal, 'expected_version' => 2, 'status' => 'cancelled'])->assertSuccessful()->assertJsonPath('data.execution_status', 'cancelled');
     expect(FlexiblePlanEntry::query()->sole()->history)->toHaveCount(3);
+});
+
+it('saves a reviewed chat note against the current flexible stop only', function () {
+    app(FieldChatOutcomeSettings::class)->store(['require_outcome' => false, 'capture_follow_up' => true, 'outcome_ids' => []]);
+    grantPagePermissions($this->rep, 'View:TodaysTour');
+    $this->postJson('/api/v1/flexible-plans', $this->proposal)->assertSuccessful();
+    $chat = '/api/v1/todays-tour/chat';
+    $draft = $this->postJson($chat, ['visit_mode' => false, 'message' => 'I visited Planned Doctor and discussed stock.'])
+        ->assertSuccessful()->json('data.draft');
+    expect($draft['remarks'])->toBe('I visited Planned Doctor and discussed stock.');
+    $save = fn (array $data) => $this->postJson(route('api.field-chat.visits'), $data, ['Idempotency-Key' => $data['event_id']]);
+    Sanctum::actingAs(grantPagePermissions($this->other, 'View:TodaysTour'));
+    $save($draft)->assertUnprocessable();
+    Sanctum::actingAs($this->rep);
+    $this->postJson('/api/v1/flexible-plans', [...$this->proposal, 'expected_version' => 1, 'notes' => 'New details'])->assertSuccessful();
+    $save($draft)->assertUnprocessable();
+    expect(Visit::query()->count())->toBe(0);
+    $review = $this->postJson($chat, ['visit_mode' => true, 'message' => $draft['remarks']])->assertSuccessful()->json('data.draft');
+    $save($review)->assertSuccessful()->assertJsonPath('data.status', 'draft');
+    expect(Visit::query()->sole()->flexible_plan_entry_id)->toEqual(FlexiblePlanEntry::query()->sole()->id);
 });
 it('executes an intention through the usual call lifecycle without MTP approval', function () {
     $entry = $this->postJson('/api/v1/flexible-plans', $this->proposal)->assertSuccessful()->json('data');

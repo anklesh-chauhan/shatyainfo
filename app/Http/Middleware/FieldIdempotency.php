@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\FieldSyncReceipt;
 use App\Models\FieldSyncRecovery;
 use App\Models\User;
+use App\Services\Field\FieldChatVisitService;
 use App\Services\Field\FieldConflictResolutionService;
 use App\Services\Field\FieldPlanConflictService;
 use App\Services\Field\FieldReplacementService;
@@ -33,6 +34,9 @@ class FieldIdempotency
             return $next($request);
         }
         $user = $request->user();
+        if ($request->routeIs('field-chat.visits', 'api.field-chat.visits')) {
+            abort_unless(FieldChatVisitService::canLog($user), 403);
+        }
         if ($request->is('api/v1/attendance/punch-in', 'api/v1/attendance/punch-out')) {
             abort_unless($user->hasPunchAccess(), 403);
         }

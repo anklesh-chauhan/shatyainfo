@@ -24,6 +24,8 @@ Route::get('/firebase-messaging-sw.js', fn () => response()->view('firebase-mess
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/field-chat/messages', FieldChatController::class)->name('field-chat.messages');
+    Route::post('/field-chat/visits', [FieldChatController::class, 'saveVisit'])
+        ->middleware(FieldIdempotency::class)->name('field-chat.visits');
     Route::post('/field-chat/reports', FieldDcrEventController::class)
         ->middleware([AuthorizeFieldReporting::class, FieldIdempotency::class])->name('field-chat.reports');
     Route::post('/push-subscriptions', [PushSubscriptionController::class, 'store'])->name('push-subscriptions.store');

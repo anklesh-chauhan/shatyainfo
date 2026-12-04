@@ -92,7 +92,7 @@ class VisitVoiceNoteService
             ->first();
     }
 
-    private function parseFollowUpDate(string $transcript): ?Carbon
+    public function parseFollowUpDate(string $transcript): ?Carbon
     {
         $text = strtolower($transcript);
 

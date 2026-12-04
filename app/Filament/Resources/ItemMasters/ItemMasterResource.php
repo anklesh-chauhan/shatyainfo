@@ -65,9 +65,7 @@ class ItemMasterResource extends BaseResource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-
-                    Bulk\App\Filament\Resources\ItemMasters\Tables\ItemRegisterActions::record('submit', 'Send for Approval'),
-
+                    ItemRegisterActions::bulk('submit', 'Send for Approval'),
                     ItemRegisterActions::bulk('delete', 'Delete'),
                 ]),
             ]);

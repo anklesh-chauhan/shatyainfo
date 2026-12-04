@@ -1,2 +1,4 @@
 User-agent: *
 Disallow:
+
+Sitemap: https://shatyainfo.com/sitemap.xml

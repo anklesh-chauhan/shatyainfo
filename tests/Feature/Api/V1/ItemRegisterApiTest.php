@@ -2,6 +2,7 @@
 
 use App\Filament\Resources\ItemMasters\Pages\CreateItemMaster;
 use App\Filament\Resources\ItemMasters\Pages\EditItemMaster;
+use App\Filament\Resources\ItemMasters\Pages\ListItemMasters;
 use App\Filament\Resources\ItemMasters\RelationManagers\LeadsRelationManager;
 use App\Filament\Resources\ItemMasters\RelationManagers\SuppliersRelationManager;
 use App\Filament\Resources\ItemMasters\RelationManagers\VariantsRelationManager;
@@ -52,6 +53,16 @@ beforeEach(function () {
     $this->path = '/api/v1/item-masters';
     $this->payload = ['item_name' => 'Test medicine', 'item_type' => 'sample', 'category_id' => $this->category->id,
         'sku' => 'MED-1', 'selling_price' => '12.50', 'tax_ids' => [$this->tax->id]];
+});
+
+it('renders the item list with individual and bulk approval actions', function () {
+    $this->actingAs($this->actor, 'web');
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+    $table = Livewire::test(ListItemMasters::class)->assertSuccessful()->instance()->getTable();
+
+    expect($table->hasAction('submit'))->toBeTrue()
+        ->and($table->hasBulkAction('submit'))->toBeTrue();
 });
 
 it('negotiates scoped item management without changing the field capture catalog', function () {

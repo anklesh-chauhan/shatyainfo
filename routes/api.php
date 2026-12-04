@@ -303,6 +303,7 @@ Route::prefix('v1')->group(function (): void {
 
         Route::get('todays-tour', TodaysTourController::class);
         Route::post('todays-tour/chat', FieldChatController::class);
+        Route::post('todays-tour/chat/visits', [FieldChatController::class, 'saveVisit'])->name('api.field-chat.visits');
         Route::get('todays-tour/back-by', [BackByController::class, 'show']);
         Route::post('todays-tour/back-by/preview', [BackByController::class, 'preview']);
         Route::post('todays-tour/back-by', [BackByController::class, 'store']);

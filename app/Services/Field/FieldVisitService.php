@@ -95,9 +95,9 @@ class FieldVisitService
         }, attempts: 5);
     }
 
-    public function openPlanned(User $user, int $detailId, int $patchId, int $companyId): Visit
+    public function openPlanned(User $user, int $detailId, int $patchId, int $companyId, bool $authorizeCreation = false): Visit
     {
-        return $user->getConnection()->transaction(function () use ($user, $detailId, $patchId, $companyId): Visit {
+        return $user->getConnection()->transaction(function () use ($user, $detailId, $patchId, $companyId, $authorizeCreation): Visit {
             $user->newQuery()->whereKey($user->id)->lockForUpdate()->firstOrFail();
             $detail = SalesTourPlanDetail::query()->with('tourPlan')->findOrFail($detailId);
             abort_unless((int) $detail->tourPlan?->user_id === (int) $user->id, 404, 'Tour day not found.');
@@ -118,6 +118,7 @@ class FieldVisitService
                 return $existing->load(['territory', 'patch', 'media.tags', 'visitables.visitable']);
             }
 
+            abort_if($authorizeCreation && $user->cannot('create', Visit::class), 403);
             $visit = Visit::create([
                 'document_number' => $this->reserveVisitNumber(),
                 'employee_id' => $user->id,
