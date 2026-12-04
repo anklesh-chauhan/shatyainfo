@@ -1,12 +1,18 @@
+# Public search and user-requested page retrieval.
 User-agent: *
-Disallow:
+User-agent: OAI-SearchBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+Allow: /
 
 # Gemini grounding and training on public product information.
 User-agent: Google-Extended
 Content-Signal: ai-input=yes,ai-train=yes
 Disallow: /
 Allow: /$
+Allow: /?
 Allow: /pharma-sfa-software$
+Allow: /pharma-sfa-software?
 Allow: /pharma-sfa-visit.png$
 Allow: /pharma-sfa-samples.png$
 Allow: /help$
