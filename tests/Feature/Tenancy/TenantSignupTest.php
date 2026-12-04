@@ -18,6 +18,7 @@ it('shows the marketing page on the landlord host', function () {
     $this->get('/')
         ->assertOk()
         ->assertSee('Shatya Info')
+        ->assertSee('href="'.route('marketing.pharma-sfa').'"', false)
         ->assertSee('Start free trial')
         ->assertSee('E-detailing library')
         ->assertSee('RCPA observations')
@@ -27,6 +28,20 @@ it('shows the marketing page on the landlord host', function () {
         ->assertSee('Approval inbox & alerts')
         ->assertSee(asset('css/marketing-home.css').'?v='.hash_file('sha256', public_path('css/marketing-home.css')), false)
         ->assertSee(asset('js/marketing-home.js').'?v='.hash_file('sha256', public_path('js/marketing-home.js')), false);
+});
+
+it('serves the pharma SFA page listed in the public sitemap', function (): void {
+    $url = 'https://shatyainfo.com/pharma-sfa-software';
+    $sitemap = simplexml_load_file(public_path('sitemap.xml'));
+
+    expect($sitemap->xpath('//*[local-name()="loc" and text()="'.$url.'"]'))->toHaveCount(1);
+
+    $this->get('/pharma-sfa-software')
+        ->assertOk()
+        ->assertSee('<link rel="canonical" href="'.$url.'">', false)
+        ->assertSeeText('Pharma SFA software for medical representatives in India')
+        ->assertSeeText('₹590 per month for 10 users')
+        ->assertSee('href="'.route('signup.create').'"', false);
 });
 
 it('registers a company and keeps the owner off the public tenant columns', function () {

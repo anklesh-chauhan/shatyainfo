@@ -53,6 +53,7 @@ Route::get('/e-detailing/{material}/preview', [EDetailingController::class, 'pre
     ->middleware('auth')->name('e-detailing.preview');
 
 Route::middleware('landlord')->group(function () {
+    Route::view('/pharma-sfa-software', 'marketing.pharma-sfa')->name('marketing.pharma-sfa');
     Route::get('/register/resume', [MarketingController::class, 'resumeForm'])->name('signup.resume');
     Route::post('/register/resume', [MarketingController::class, 'resume'])
         ->middleware('throttle:3,1')->name('signup.resume.store');

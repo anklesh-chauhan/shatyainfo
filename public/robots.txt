@@ -1,4 +1,19 @@
 User-agent: *
 Disallow:
 
+# Gemini grounding and training on public product information.
+User-agent: Google-Extended
+Content-Signal: ai-input=yes,ai-train=yes
+Disallow: /
+Allow: /$
+Allow: /pharma-sfa-software$
+Allow: /pharma-sfa-visit.png$
+Allow: /pharma-sfa-samples.png$
+Allow: /help$
+Allow: /support$
+Allow: /legal/privacy$
+Allow: /legal/service-agreement$
+Allow: /legal/data-processing-agreement$
+Allow: /legal/trial-terms$
+
 Sitemap: https://shatyainfo.com/sitemap.xml
